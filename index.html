@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My OpenRouter ChatGPT Clone</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-header {
+      background: #0a0a0a;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.3rem;
+    }
+    .chat-container {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    .message {
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .message.user { align-items: flex-end; }
+    .message.bot { align-items: flex-start; }
+    .bubble {
+      max-width: 80%;
+      padding: 12px 18px;
+      border-radius: 18px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+    .user .bubble {
+      background: #0084ff;
+      color: white;
+    }
+    .bot .bubble {
+      background: #262626;
+    }
+    .typing-area {
+      background: #1e1e1e;
+      padding: 15px;
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid #333;
+    }
+    textarea {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #2a2a2a;
+      color: white;
+      font-size: 1rem;
+      resize: none;
+      height: 56px;
+    }
+    button {
+      padding: 12px 24px;
+      background: #0084ff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #0066cc; }
+  </style>
+</head>
+<body>
+
+  <div class="chat-header">My OpenRouter AI Chat</div>
+
+  <div class="chat-container" id="chatBox">
+    <div class="message bot">
+      <div class="bubble">नमस्ते! मैं तुम्हारा AI assistant हूँ। OpenRouter से powered।<br><br>सवाल पूछो! 😊</div>
+    </div>
+  </div>
+
+  <div class="typing-area">
+    <textarea id="userInput" placeholder="अपना मैसेज टाइप करें... (Shift + Enter for new line)"></textarea>
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chatBox");
+    const userInput = document.getElementById("userInput");
+
+    // ⚠️ SECURITY WARNING ⚠️
+    // NEVER commit your real API key to GitHub!
+    // For public repo: Use a backend proxy (Vercel, Cloudflare, etc.)
+    // For personal use: Paste your key below and run locally (do NOT push)
+    const OPENROUTER_API_KEY = "sk-or-v1-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"; // ← यहाँ अपना key paste करो (local copy में)
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      // Show user message
+      const userMsg = document.createElement("div");
+      userMsg.className = "message user";
+      userMsg.innerHTML = `<div class="bubble">${text}</div>`;
+      chatBox.appendChild(userMsg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      userInput.value = "";
+
+      // Loading indicator
+      const loading = document.createElement("div");
+      loading.className = "message bot";
+      loading.innerHTML = `<div class="bubble">Soch raha hoon...</div>`;
+      chatBox.appendChild(loading);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        if (OPENROUTER_API_KEY.includes("XXXXXXXXXXXXXXXX")) {
+          throw new Error("API key abhi placeholder hai! Apna real OpenRouter key डालो।");
+        }
+
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": window.location.href, // Optional: तुम्हारा site URL
+            "X-OpenRouter-Title": "My ChatGPT Clone",
+          },
+          body: JSON.stringify({
+            model: "meta-llama/llama-3.1-8b-instruct:free", // Free model (change if want)
+            messages: [
+              { role: "system", content: "You are a helpful, friendly AI assistant who responds in Hindi when user speaks Hindi." },
+              { role: "user", content: text }
+            ],
+            temperature: 0.7,
+            max_tokens: 800,
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error?.message || "API error " + res.status);
+        }
+
+        const data = await res.json();
+        const reply = data.choices[0].message.content;
+
+        chatBox.removeChild(loading);
+        const botMsg = document.createElement("div");
+        botMsg.className = "message bot";
+        botMsg.innerHTML = `<div class="bubble">${reply.replace(/\n/g, "<br>")}</div>`;
+        chatBox.appendChild(botMsg);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+      } catch (err) {
+        chatBox.removeChild(loading);
+        const errMsg = document.createElement("div");
+        errMsg.className = "message bot";
+        errMsg.innerHTML = `<div class="bubble">Error: ${err.message}<br><br>Check console (F12) or API key.</div>`;
+        chatBox.appendChild(errMsg);
+      }
+    }
+
+    // Enter press se send
+    userInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+
+</body>
+</html>
